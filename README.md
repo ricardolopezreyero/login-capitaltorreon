@@ -34,7 +34,7 @@ El `div` se llena solo y es discreto: sin sesión, solo un botón redondo con la
 - **Superpoderes y Mi cuenta** (`/cuenta`): texto grande, contraste, menos movimiento, silencio y modo noche para toda la casa (clases en `<html>`, `LoginCT.casa()`, `LoginCT.alCasa(fn)`); uso por servicio (`/api/uso`); ver y borrar todo lo guardado (`/api/cuenta`).
 - **Al tocar la foto** sale el menú de la casa: todos los juegos y proyectos (`publico/servicios.json`), en el orden de uso de cada persona (se guarda en `/api/menu`), con bote para quitar y «Salir» al final. Un servicio nuevo se agrega al catálogo una sola vez y aparece en el menú de todos.
 
-Ya está en: capitaltorreon.com, Mina, 2048, Carreteras, Cupido, Video Room, La Vela y Ranitas · Pedidos.
+Ya está en: capitaltorreon.com, Mina, 2048, Carreteras, Cupido, Video Room, La Vela, Ranitas · Pedidos y Noticias.
 
 En el Worker del servicio, para no confiar en el navegador, copia [`publico/verificar.js`](publico/verificar.js) y:
 

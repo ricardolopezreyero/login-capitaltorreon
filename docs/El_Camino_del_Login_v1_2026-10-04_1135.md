@@ -69,7 +69,7 @@ La persona se identifica por `sub` (el identificador fijo de Google), no por el 
 
 ### Dónde ya está
 
-capitaltorreon.com, Mina, 2048, Carreteras de México, Cupido Algorítmico, Video Room, La Vela, Ranitas · Pedidos (familias sin pedir nada; Ranitas Equipo con la puerta de la casa y acceso por correo). **El ping pong no**: tiene su login propio, funciona y no se toca.
+capitaltorreon.com, Mina, 2048, Carreteras de México, Cupido Algorítmico, Video Room, La Vela, Noticias, Ranitas · Pedidos (familias sin pedir nada; Ranitas Equipo con la puerta de la casa y acceso por correo). **El ping pong no**: tiene su login propio, funciona y no se toca.
 
 ---
 

@@ -64,6 +64,15 @@
       "host": "cupido.capitaltorreon.com"
     },
     {
+      "id": "noticias",
+      "n": "Noticias",
+      "ic": "📰",
+      "tipo": "proyecto",
+      "d": "Solo lo que te gusta, sin publicidad",
+      "url": "https://noticias.capitaltorreon.com",
+      "host": "noticias.capitaltorreon.com"
+    },
+    {
       "id": "capital",
       "n": "CapitalTorreon",
       "ic": "₿",
