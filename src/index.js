@@ -69,7 +69,7 @@ export default {
     if (u.pathname === "/renovar" && request.method === "GET") {
       const para = volverOk("https://" + String(u.searchParams.get("para") || "").replace(/[^a-z0-9.:-]/gi, "")) || (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(u.searchParams.get("para") || "") ? new URL("http://" + u.searchParams.get("para")) : null);
       const g = para ? await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request)) : null;
-      const cab = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors https://*.capitaltorreon.com https://*.superleads.mx https://*.ricardolopezreyero.com http://localhost:* http://127.0.0.1:*" };
+      const cab = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors https://capitaltorreon.com https://*.capitaltorreon.com https://superleads.mx https://*.superleads.mx https://ricardolopezreyero.com https://*.ricardolopezreyero.com http://localhost:* http://127.0.0.1:*" }; // el comodín *.dominio no cubre el dominio raíz: va aparte
       if (!para || !g || g.aud !== "login") return new Response(`<!doctype html><script>parent.postMessage({ ct: "nadie" }, ${JSON.stringify(para ? para.origin : "*")});</script>`, { headers: cab });
       const { pase, dias } = await paseDe(g, para.hostname, env);
       return new Response(`<!doctype html><script>parent.postMessage({ ct: "pase", pase: ${JSON.stringify(pase)} }, ${JSON.stringify(para.origin)});</script>`, { headers: { ...cab, "set-cookie": galleta((await paseDe(g, "login", env)).pase, dias) } });
