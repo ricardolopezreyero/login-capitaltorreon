@@ -80,6 +80,24 @@
       "d": "El inicio de todo",
       "url": "https://capitaltorreon.com",
       "host": "capitaltorreon.com"
+    },
+    {
+      "id": "aurelia",
+      "n": "AURELIA-300",
+      "ic": "🚀",
+      "tipo": "proyecto",
+      "d": "La nave Tierra–Marte para 300 pasajeros",
+      "url": "https://aurelia.capitaltorreon.com",
+      "host": "aurelia.capitaltorreon.com"
+    },
+    {
+      "id": "nogalera",
+      "n": "La Nogalera",
+      "ic": "🌳",
+      "tipo": "proyecto",
+      "d": "Vivir entre nogales al oriente de Torreón",
+      "url": "https://nogalera.capitaltorreon.com",
+      "host": "nogalera.capitaltorreon.com"
     }
   ]
 }
