@@ -98,6 +98,15 @@
       "d": "Vivir entre nogales al oriente de Torreón",
       "url": "https://nogalera.capitaltorreon.com",
       "host": "nogalera.capitaltorreon.com"
+    },
+    {
+      "id": "100030",
+      "n": "100030 · Súper",
+      "ic": "🛒",
+      "tipo": "proyecto",
+      "d": "Mil productos, en tu casa en 30 minutos",
+      "url": "https://100030.capitaltorreon.com",
+      "host": "100030.capitaltorreon.com"
     }
   ]
 }
