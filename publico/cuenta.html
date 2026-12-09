@@ -56,15 +56,10 @@ button.s{background:transparent;color:var(--tx);border:1px solid var(--borde);bo
     <div class="uso" id="uso"><span class="vacio">Todavía nada.</span></div>
   </section>
 
-  <section>
-    <h2>Tu menú</h2>
-    <p class="nota">Lo que tocas más recientemente sube al principio del menú de tu foto. Lo que quitaste se puede regresar.</p>
-    <div id="menu" class="vacio">—</div>
-  </section>
 
   <section>
     <h2>Lo que la casa sabe de ti</h2>
-    <p class="nota">Tu correo, tu nombre y tu foto de Google; tus superpoderes; tus preferencias en cada servicio; tu uso por servicio y tu menú. Nada más, y nada de esto se comparte ni se vende. Todo se puede borrar aquí, de una vez.</p>
+    <p class="nota">Tu correo, tu nombre y tu foto de Google; tus superpoderes; tus preferencias en cada servicio; y tu uso por servicio. Nada más, y nada de esto se comparte ni se vende. Todo se puede borrar aquí, de una vez.</p>
     <div class="fila"><button class="s" id="ver">Ver todo en crudo</button><button class="mal" id="borrar">Borrar todo lo que la casa sabe de mí</button></div>
     <pre id="crudo" style="display:none;white-space:pre-wrap;color:var(--su);font-size:.8em"></pre>
     <p id="estado"></p>
@@ -86,8 +81,6 @@ async function cargar() {
   document.documentElement.classList.toggle('ct-texto-grande', !!(datos.casa.texto && datos.casa.texto.v === 'grande'));
   const nombre = (host) => (catalogo.find((s) => s.host === host) || { ic: '·', n: host }), u = Object.entries(datos.uso).sort((a, b) => (b[1].seg || 0) - (a[1].seg || 0));
   $('#uso').innerHTML = u.length ? u.map(([h, x]) => { const s = nombre(h); return `<div><b>${s.ic} ${esc(s.n)}</b></div><div class="n">${tiempo(x.seg || 0)}</div><div class="n">${x.visitas || 0} ${x.visitas === 1 ? 'visita' : 'visitas'}${x.movil > (x.escritorio || 0) ? ' · más en el teléfono' : ''}</div>`; }).join('') : '<span class="vacio">Todavía nada: empieza a usar la casa con tu cuenta.</span>';
-  const m = datos.menu, orden = (m.orden || []).map((id) => catalogo.find((s) => s.id === id)).filter(Boolean), oc = (m.ocultos || []).map((id) => catalogo.find((s) => s.id === id)).filter(Boolean);
-  $('#menu').innerHTML = (orden.length ? 'Tu orden: ' + orden.map((s) => s.ic + ' ' + esc(s.n)).join(' · ') : 'Todavía con el orden de fábrica.') + (oc.length ? '<br>Quitados: ' + oc.map((s) => s.ic + ' ' + esc(s.n)).join(' · ') : '');
 }
 document.querySelectorAll('.sw').forEach((b) => b.addEventListener('click', async () => {
   const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -96,7 +89,7 @@ document.querySelectorAll('.sw').forEach((b) => b.addEventListener('click', asyn
   try { await fetch('/api/cuenta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ casa: { [b.dataset.k]: on ? b.dataset.on : null } }) }); $('#estado').textContent = 'Guardado. Aplica en cada servicio al abrirlo.'; } catch { $('#estado').textContent = 'No se pudo guardar. Revisa tu conexión.'; }
 }));
 $('#ver').onclick = () => { const p = $('#crudo'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; p.textContent = JSON.stringify(datos, null, 2); };
-$('#borrar').onclick = async () => { if (!confirm('¿Borrar todo lo que la casa sabe de ti? Superpoderes, preferencias, uso y menú. Tu cuenta de Google no se toca; puedes volver a entrar cuando quieras.')) return; await fetch('/api/cuenta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ borrar: 'todo' }) }); $('#estado').textContent = 'Borrado. La casa vuelve a empezar contigo desde cero.'; cargar(); };
+$('#borrar').onclick = async () => { if (!confirm('¿Borrar todo lo que la casa sabe de ti? Superpoderes, preferencias y uso. Tu cuenta de Google no se toca; puedes volver a entrar cuando quieras.')) return; await fetch('/api/cuenta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ borrar: 'todo' }) }); $('#estado').textContent = 'Borrado. La casa vuelve a empezar contigo desde cero.'; cargar(); };
 cargar().catch(() => { $('#estado').textContent = 'No se pudo cargar tu cuenta.'; });
 </script>
 <!-- RLR · Ricardo López Reyero -->

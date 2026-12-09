@@ -14,14 +14,14 @@ En cualquier página, antes de `</body>`:
 <script src="https://login.capitaltorreon.com/login.js" defer></script>
 ```
 
-El `div` se llena solo y es discreto: sin sesión, solo un botón redondo con la G de Google; con sesión, solo la foto (o la inicial). Al tocar la foto sale el menú de la casa, con «Salir» al final. Puede ir donde quieras (dentro del encabezado, por ejemplo). **Todo funciona sin entrar; entrar solo agrega.**
+El `div` se llena solo y es discreto: sin sesión, un botón enmarcado que dice «Login» (no hay registro: se entra con Google y ya); con sesión, solo la foto (o la inicial). Al tocar la foto sale quién eres, «Mis datos» y «Salir», nada más. Puede ir donde quieras (dentro del encabezado, por ejemplo). **Todo funciona sin entrar; entrar solo agrega.**
 
 **Dos formatos, según convenga:**
 
 | Formato | Etiqueta | Sin sesión | Con sesión | Dónde va |
 |---|---|---|---|---|
-| Chico | `<div data-login-ct></div>` | la G redonda | solo la foto | encabezados, barras laterales, junto a otros iconos |
-| Ancho | `<div data-login-ct="ancho"></div>` | botón «Entrar con Google» a todo lo ancho | ficha con foto y nombre | puertas de entrada, portadas, modales de cuenta |
+| Chico | `<div data-login-ct></div>` | botón enmarcado «Login» | solo la foto | encabezados, barras laterales, junto a otros iconos |
+| Ancho | `<div data-login-ct="ancho"></div>` | botón «Login» a todo lo ancho | ficha con foto y nombre | puertas de entrada, portadas, modales de cuenta |
 
 `data-texto="Entrar a mi tablero"` en el div cambia el texto del botón ancho. Desde JavaScript: `LoginCT.montar(el)` o `LoginCT.montar(el, 'ancho')`.
 
@@ -32,7 +32,7 @@ El `div` se llena solo y es discreto: sin sesión, solo un botón redondo con la
 - `LoginCT.al(fn)` avisa cuando alguien acaba de entrar; `LoginCT.montar(el)` / `LoginCT.montar(el, 'ancho')` pinta el botón o la ficha en otro elemento.
 - **Preferencias con la cuenta:** `data-prefs="clave1,clave2"` en la etiqueta del script declara qué claves de `localStorage` son personalización; se guardan por persona y por servicio (`/api/prefs`), se aplican en cualquier equipo, cambian al cambiar de cuenta y se limpian al salir. `LoginCT.alPrefs(fn)` las aplica en vivo; sin eso, la página se recarga una vez.
 - **Superpoderes y Mi cuenta** (`/cuenta`): texto grande, contraste, menos movimiento, silencio y modo noche para toda la casa (clases en `<html>`, `LoginCT.casa()`, `LoginCT.alCasa(fn)`); uso por servicio (`/api/uso`); ver y borrar todo lo guardado (`/api/cuenta`).
-- **Al tocar la foto** sale el menú de la casa: todos los juegos y proyectos (`publico/servicios.json`), en el orden de uso de cada persona (se guarda en `/api/menu`), con bote para quitar y «Salir» al final. Un servicio nuevo se agrega al catálogo una sola vez y aparece en el menú de todos.
+- **Al tocar la foto** sale solo la persona (nombre y correo), «Mis datos» y «Salir». Desde el 8-dic-2026 ya no lista los demás servicios: cada producto se usa solo, sin confundir con otros. `publico/servicios.json` sigue sirviendo para que la página de entrar diga «Login a Noticias» (el nombre del servicio al que se va).
 
 Ya está en: capitaltorreon.com, Mina, 2048, Carreteras, Cupido, Video Room, La Vela, Ranitas · Pedidos y Noticias.
 

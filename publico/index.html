@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Entrar · CapitalTorreon</title>
+<title>Login · CapitalTorreon</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23fff' font-family='system-ui' font-weight='800'%3ECT%3C/text%3E%3C/svg%3E">
 <style>
 /* RLR · Ricardo López Reyero */
@@ -27,8 +27,8 @@ p b{color:var(--tx)}
 <body>
 <main><div class="caja">
   <div class="marca"><i>CT</i>CapitalTorreon</div>
-  <h1>Entrar</h1>
-  <p id="para">Con tu cuenta de Google, una sola vez para todos los servicios.</p>
+  <h1 id="titulo">Login</h1>
+  <p id="para">Entra con tu cuenta de Google. No hay registro.</p>
   <div id="g"></div>
   <div id="estado"></div>
   <p class="nota">Solo guardamos tu correo, tu nombre y tu foto de Google. Nada más.</p>
@@ -36,7 +36,14 @@ p b{color:var(--tx)}
 <script>
 // La página recibe ?volver=<liga del servicio>. Al entrar, regresa ahí con #sesion=<pase>.
 const volver = new URLSearchParams(location.search).get('volver') || '', estado = document.getElementById('estado');
-try { const u = new URL(volver); document.getElementById('para').innerHTML = 'Vas a entrar a <b>' + u.hostname.replace(/[<>&]/g, '') + '</b> con tu cuenta de Google.'; } catch {}
+// A dónde va: el nombre del servicio (Noticias, Mina…) y nada de los demás. No hay registro: se entra con Google y ya.
+const limpio = (t) => String(t).replace(/[<>&]/g, '');
+try {
+  const u = new URL(volver), host = u.hostname.replace(/^www\./, '');
+  const pon = (nombre) => { document.getElementById('titulo').textContent = 'Login a ' + nombre; document.title = 'Login · ' + nombre; document.getElementById('para').innerHTML = 'Entra a <b>' + limpio(nombre) + '</b> con tu cuenta de Google. No hay registro.'; };
+  pon(host);
+  fetch('/servicios.json').then((r) => r.json()).then((d) => { const s = (d.servicios || []).find((x) => x.host === host); if (s) pon(s.n); }).catch(() => {});
+} catch {}
 async function alEntrar(r) {
   estado.textContent = 'Entrando…';
   try {
@@ -48,7 +55,7 @@ async function alEntrar(r) {
 }
 (async () => {
   const { id } = await (await fetch('/api/cliente')).json();
-  if (!volver) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { document.getElementById('para').innerHTML = 'Estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. Con esta cuenta entras a todos los servicios de la casa sin volver a pulsar nada.'; document.getElementById('g').innerHTML = '<a href="https://capitaltorreon.com" style="color:#fff;font-weight:700">Ir a CapitalTorreon</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/salir" style="color:#9a9ca3">Salir de todos</a>'; return; } } catch {} }
+  if (!volver) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { document.getElementById('para').innerHTML = 'Estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. Ya tienes sesión.'; document.getElementById('g').innerHTML = '<a href="https://capitaltorreon.com" style="color:#fff;font-weight:700">Ir a CapitalTorreon</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/salir" style="color:#9a9ca3">Salir de todos</a>'; return; } } catch {} }
   // Si ya entró en otro servicio, se le ofrece seguir con esa cuenta sin pasar por Google otra vez.
   if (volver && new URLSearchParams(location.search).has('elegir')) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { const d = document.createElement('p'); d.innerHTML = 'Ya estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. <a href="/?volver=' + encodeURIComponent(volver) + '">Seguir con esa cuenta</a> o elige otra abajo.'; document.getElementById('g').before(d); } } catch {} }
   await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
