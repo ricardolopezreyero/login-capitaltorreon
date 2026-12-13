@@ -107,6 +107,42 @@
       "d": "Mil productos, en tu casa en 30 minutos",
       "url": "https://100030.capitaltorreon.com",
       "host": "100030.capitaltorreon.com"
+    },
+    {
+      "id": "nomada",
+      "n": "Nómada",
+      "ic": "🧭",
+      "tipo": "proyecto",
+      "d": "Dónde vivir y trabajar dos o tres años",
+      "url": "https://nomada.capitaltorreon.com",
+      "host": "nomada.capitaltorreon.com"
+    },
+    {
+      "id": "isla",
+      "n": "Isla La Encantada",
+      "ic": "🏝️",
+      "tipo": "proyecto",
+      "d": "Resort virtual en 3D, en construcción",
+      "url": "https://isla.capitaltorreon.com",
+      "host": "isla.capitaltorreon.com"
+    },
+    {
+      "id": "edificio",
+      "n": "Edificio de Gobierno",
+      "ic": "🏛️",
+      "tipo": "proyecto",
+      "d": "El edificio de gobierno para México",
+      "url": "https://edificio.capitaltorreon.com",
+      "host": "edificio.capitaltorreon.com"
+    },
+    {
+      "id": "organigrama",
+      "n": "Organigrama de Gobierno 2.0",
+      "ic": "🗂️",
+      "tipo": "proyecto",
+      "d": "566 puestos con un KPI cada uno",
+      "url": "https://organigrama.capitaltorreon.com",
+      "host": "organigrama.capitaltorreon.com"
     }
   ]
 }
