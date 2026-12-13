@@ -22,12 +22,18 @@ p b{color:var(--tx)}
 .nota{font-size:.8em;margin-top:18px}
 .nota a{color:var(--su)}
 #estado{min-height:1.4em;margin-top:10px;font-size:.92em}
+/* Servicio con marca propia (campo «marca» en servicios.json): su logo, sus colores y nada más */
+body.propia .marca{flex-direction:column;gap:10px;font-size:1.35em;letter-spacing:.02em}
+body.propia .marca img{width:72px;height:72px;border-radius:18px;display:block}
+body.propia .lema{font-weight:800;color:var(--tx);margin:-8px 0 16px}
+body.propia .caja{box-shadow:0 10px 40px #0000000f}
 </style>
 </head>
 <body>
 <main><div class="caja">
-  <div class="marca"><i>CT</i>CapitalTorreon</div>
+  <div class="marca" id="marca"><i>CT</i>CapitalTorreon</div>
   <h1 id="titulo">Login</h1>
+  <p class="lema" id="lema" hidden></p>
   <p id="para">Entra con tu cuenta de Google. No hay registro.</p>
   <div id="g"></div>
   <div id="estado"></div>
@@ -36,14 +42,28 @@ p b{color:var(--tx)}
 <script>
 // La página recibe ?volver=<liga del servicio>. Al entrar, regresa ahí con #sesion=<pase>.
 const volver = new URLSearchParams(location.search).get('volver') || '', estado = document.getElementById('estado');
+let servicioP = Promise.resolve(), claro = false;
 // A dónde va: el nombre del servicio (Noticias, Mina…) y nada de los demás. No hay registro: se entra con Google y ya.
 const limpio = (t) => String(t).replace(/[<>&]/g, '');
 try {
   const u = new URL(volver), host = u.hostname.replace(/^www\./, '');
   const pon = (nombre) => { document.getElementById('titulo').textContent = 'Login a ' + nombre; document.title = 'Login · ' + nombre; document.getElementById('para').innerHTML = 'Entra a <b>' + limpio(nombre) + '</b> con tu cuenta de Google. No hay registro.'; };
   pon(host);
-  fetch('/servicios.json').then((r) => r.json()).then((d) => { const s = (d.servicios || []).find((x) => x.host === host); if (s) pon(s.n); }).catch(() => {});
+  servicioP = fetch('/servicios.json').then((r) => r.json()).then((d) => { const s = (d.servicios || []).find((x) => x.host === host); if (s) { pon(s.n); if (s.marca) marcaPropia(s); } }).catch(() => {});
 } catch {}
+// Un servicio con marca propia se ve como suyo: su logo, sus colores y su frase; sin CapitalTorreon.
+function marcaPropia(s) {
+  const m = s.marca, r = document.documentElement.style, ok = (c) => /^#[0-9a-f]{3,8}$/i.test(c || '');
+  claro = !!m.claro; document.body.classList.add('propia');
+  if (ok(m.fondo)) r.setProperty('--bg', m.fondo); if (ok(m.caja)) r.setProperty('--caja', m.caja); if (ok(m.borde)) r.setProperty('--borde', m.borde); if (ok(m.tx)) r.setProperty('--tx', m.tx); if (ok(m.su)) r.setProperty('--su', m.su);
+  if (m.fuente === 'Roboto') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap'; document.head.appendChild(l); document.body.style.fontFamily = 'Roboto,system-ui,sans-serif'; }
+  const mk = document.getElementById('marca'); mk.textContent = '';
+  if (/^https:\/\/[a-z0-9.-]+\.capitaltorreon\.com\//.test(m.logo || '')) { const i = document.createElement('img'); i.src = m.logo; i.alt = ''; mk.appendChild(i); const f = document.querySelector('link[rel=icon]'); if (f) f.href = m.logo; }
+  mk.appendChild(document.createTextNode(s.n));
+  document.getElementById('titulo').textContent = 'Login';
+  if (m.lema) { const l = document.getElementById('lema'); l.textContent = m.lema; l.hidden = false; }
+  document.getElementById('para').textContent = 'Con tu cuenta de Google. No hay registro.';
+}
 async function alEntrar(r) {
   estado.textContent = 'Entrando…';
   try {
@@ -58,9 +78,10 @@ async function alEntrar(r) {
   if (!volver) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { document.getElementById('para').innerHTML = 'Estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. Ya tienes sesión.'; document.getElementById('g').innerHTML = '<a href="https://capitaltorreon.com" style="color:#fff;font-weight:700">Ir a CapitalTorreon</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/salir" style="color:#9a9ca3">Salir de todos</a>'; return; } } catch {} }
   // Si ya entró en otro servicio, se le ofrece seguir con esa cuenta sin pasar por Google otra vez.
   if (volver && new URLSearchParams(location.search).has('elegir')) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { const d = document.createElement('p'); d.innerHTML = 'Ya estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. <a href="/?volver=' + encodeURIComponent(volver) + '">Seguir con esa cuenta</a> o elige otra abajo.'; document.getElementById('g').before(d); } } catch {} }
+  await servicioP;
   await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
   google.accounts.id.initialize({ client_id: id, callback: alEntrar, auto_select: true, cancel_on_tap_outside: true, context: 'signin', ux_mode: 'popup', itp_support: true });
-  google.accounts.id.renderButton(document.getElementById('g'), { type: 'standard', theme: 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', locale: 'es' });
+  google.accounts.id.renderButton(document.getElementById('g'), { type: 'standard', theme: claro ? 'outline' : 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', locale: 'es' });
   google.accounts.id.prompt();
 })().catch(() => { estado.textContent = 'No se pudo abrir Google. Revisa tu conexión.'; });
 </script>

@@ -1,6 +1,26 @@
 {
   "servicios": [
     {
+      "id": "elpotaje",
+      "n": "El Potaje",
+      "ic": "🍲",
+      "tipo": "proyecto",
+      "d": "Que comer bien sea más fácil que comer mal",
+      "url": "https://elpotaje.capitaltorreon.com/pedir/",
+      "host": "elpotaje.capitaltorreon.com",
+      "marca": {
+        "claro": 1,
+        "logo": "https://elpotaje.capitaltorreon.com/pedir/icono-192.png",
+        "fondo": "#ffffff",
+        "caja": "#ffffff",
+        "borde": "#e5e7eb",
+        "tx": "#111827",
+        "su": "#6b7280",
+        "fuente": "Roboto",
+        "lema": "Que comer bien sea más fácil que comer mal."
+      }
+    },
+    {
       "id": "ranita",
       "n": "Ranitas · Pedidos",
       "ic": "🐸",
