@@ -181,6 +181,15 @@
       "d": "Un club deportivo en una nave de Torreón",
       "url": "https://gym.capitaltorreon.com",
       "host": "gym.capitaltorreon.com"
+    },
+    {
+      "id": "pingpong",
+      "n": "Ping Pong XTMO",
+      "ic": "🏓",
+      "tipo": "proyecto",
+      "d": "Ligas, ranking y torneos del club de los martes",
+      "url": "https://pingpong.capitaltorreon.com",
+      "host": "pingpong.capitaltorreon.com"
     }
   ]
 }
