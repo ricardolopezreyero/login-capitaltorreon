@@ -163,6 +163,24 @@
       "d": "566 puestos con un KPI cada uno",
       "url": "https://organigrama.capitaltorreon.com",
       "host": "organigrama.capitaltorreon.com"
+    },
+    {
+      "id": "block",
+      "n": "APEX · block de cáñamo",
+      "ic": "🧱",
+      "tipo": "proyecto",
+      "d": "El block que guarda carbono",
+      "url": "https://block.capitaltorreon.com",
+      "host": "block.capitaltorreon.com"
+    },
+    {
+      "id": "gym",
+      "n": "Gym CapitalTorreon",
+      "ic": "🏋️",
+      "tipo": "proyecto",
+      "d": "Un club deportivo en una nave de Torreón",
+      "url": "https://gym.capitaltorreon.com",
+      "host": "gym.capitaltorreon.com"
     }
   ]
 }
