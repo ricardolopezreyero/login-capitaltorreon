@@ -18,7 +18,8 @@ const galleta = (v, dias) => `${COOKIE}=${v}; Path=/; Max-Age=${dias * 86400}; S
 const leerGalleta = (request) => (request.headers.get("cookie") || "").split(/;\s*/).map((c) => c.split("=")).find((c) => c[0] === COOKIE)?.[1] || "";
 
 // A dónde se puede volver: solo a los dominios de la casa (y a la computadora de pruebas).
-const CASA = [/^([a-z0-9-]+\.)*capitaltorreon\.com$/i, /^([a-z0-9-]+\.)*superleads\.mx$/i, /^([a-z0-9-]+\.)*ricardolopezreyero\.com$/i];
+// veme.la es Video Room desde el 19-dic-2026 (antes video.capitaltorreon.com).
+const CASA = [/^([a-z0-9-]+\.)*capitaltorreon\.com$/i, /^([a-z0-9-]+\.)*superleads\.mx$/i, /^([a-z0-9-]+\.)*ricardolopezreyero\.com$/i, /^([a-z0-9-]+\.)*veme\.la$/i];
 function volverOk(v) {
   let u; try { u = new URL(v); } catch { return null; }
   const local = ["localhost", "127.0.0.1"].includes(u.hostname);
@@ -69,7 +70,7 @@ export default {
     if (u.pathname === "/renovar" && request.method === "GET") {
       const para = volverOk("https://" + String(u.searchParams.get("para") || "").replace(/[^a-z0-9.:-]/gi, "")) || (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(u.searchParams.get("para") || "") ? new URL("http://" + u.searchParams.get("para")) : null);
       const g = para ? await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request)) : null;
-      const cab = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors https://capitaltorreon.com https://*.capitaltorreon.com https://superleads.mx https://*.superleads.mx https://ricardolopezreyero.com https://*.ricardolopezreyero.com http://localhost:* http://127.0.0.1:*" }; // el comodín *.dominio no cubre el dominio raíz: va aparte
+      const cab = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors https://capitaltorreon.com https://*.capitaltorreon.com https://superleads.mx https://*.superleads.mx https://ricardolopezreyero.com https://*.ricardolopezreyero.com https://veme.la https://*.veme.la http://localhost:* http://127.0.0.1:*" }; // el comodín *.dominio no cubre el dominio raíz: va aparte
       if (!para || !g || g.aud !== "login") return new Response(`<!doctype html><script>parent.postMessage({ ct: "nadie" }, ${JSON.stringify(para ? para.origin : "*")});</script>`, { headers: cab });
       const { pase, dias } = await paseDe(g, para.hostname, env);
       return new Response(`<!doctype html><script>parent.postMessage({ ct: "pase", pase: ${JSON.stringify(pase)} }, ${JSON.stringify(para.origin)});</script>`, { headers: { ...cab, "set-cookie": galleta((await paseDe(g, "login", env)).pase, dias) } });

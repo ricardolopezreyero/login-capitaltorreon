@@ -60,7 +60,7 @@ Por qué existe este servicio, qué camino dejamos atrás y las reglas para no t
 | `publico/verificar.js` | La verificación para cualquier Worker |
 | `publico/jwks.json` | La llave pública |
 
-A dónde se puede volver: solo `*.capitaltorreon.com`, `*.superleads.mx`, `*.ricardolopezreyero.com` y `localhost` (pruebas).
+A dónde se puede volver: solo `*.capitaltorreon.com`, `*.superleads.mx`, `*.ricardolopezreyero.com`, `veme.la` (Video Room) y `localhost` (pruebas).
 
 ## Secretos y variables
 
