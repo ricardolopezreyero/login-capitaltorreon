@@ -63,6 +63,8 @@ export default {
     if (u.pathname === "/" && request.method === "GET" && u.searchParams.get("volver") && !u.searchParams.has("elegir")) {
       const volver = volverOk(u.searchParams.get("volver")), g = await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request));
       if (volver && g && g.aud === "login") { const { pase, dias } = await paseDe(g, volver.hostname, env); return new Response(null, { status: 302, headers: { location: volver.href + "#sesion=" + pase, "set-cookie": galleta((await paseDe(g, "login", env)).pase, dias), "cache-control": "no-store" } }); }
+      // ?callado=1: el servicio solo quiere refrescar (foto, nombre) sin molestar. Sin sesión de la casa, regresa tal cual, sin pantalla de entrar.
+      if (volver && u.searchParams.get("callado") === "1") return new Response(null, { status: 302, headers: { location: volver.href, "cache-control": "no-store" } });
     }
     // Reconocer en silencio: un servicio mete esta página en un marco oculto; si hay sesión de la casa, se le manda un pase
     // nuevo por postMessage, solo al origen del servicio. Así, quien ya entró en cualquier parte de la casa llega a un servicio

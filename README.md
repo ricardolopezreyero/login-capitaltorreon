@@ -62,6 +62,8 @@ Por qué existe este servicio, qué camino dejamos atrás y las reglas para no t
 
 A dónde se puede volver: solo `*.capitaltorreon.com`, `*.superleads.mx`, `*.ricardolopezreyero.com`, `veme.la` (Video Room) y `localhost` (pruebas).
 
+**Refrescar en silencio (`?volver=…&callado=1`).** Para traer la foto y el nombre al día sin molestar: con sesión de la casa regresa con el pase como siempre; sin sesión regresa a `volver` tal cual, sin pantalla de entrar. veme.la lo usa una vez al día al abrir el monedero.
+
 ## Secretos y variables
 
 - `LLAVE_PRIVADA` (secreto del Worker): la llave privada ES256, en JWK. Se generó una vez y vive fuera del repo (`~/.llave-login-capitaltorreon.json`). Si se pierde, se genera otra, se publica su pública en `jwks.json` y todas las sesiones viejas caducan.
