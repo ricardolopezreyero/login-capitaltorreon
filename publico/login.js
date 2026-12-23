@@ -9,6 +9,8 @@
 // LoginCT.pase()    → el pase firmado, para mandarlo a tu servidor (que lo verifica con verificar.js)
 // LoginCT.salir()   → cierra la sesión aquí y en la casa, y vuelve a esta página
 // LoginCT.montar(el, 'ancho'?) → pinta el botón o la ficha en cualquier elemento; LoginCT.al(fn) avisa cuando cambia la sesión
+// window.LoginCTYo = () => ({ sub, name, picture, email? }) → (opcional) si tu servicio tiene su propia sesión, dice de quién es:
+//   la foto se ve aunque aquí ya no haya pase, y manda la copia de la foto que tenga tu servicio
 // Todo funciona sin entrar; entrar solo agrega lo que cada servicio decida guardar.
 (function () {
   const LLAVE = 'ct_sesion', EMISOR = 'https://login.capitaltorreon.com', oyentes = [];
@@ -55,7 +57,7 @@
     const q = LoginCT.quien(); if (!q) return;
     menuP = document.createElement('div'); menuP.className = 'login-ct-menu'; menuP.setAttribute('role', 'menu'); document.body.appendChild(menuP);
     anclaP = ancla; ancla.setAttribute('aria-expanded', 'true');
-    menuP.innerHTML = `<div class="yo">${fotoDe(q)}<span><b>${esc(q.name || q.email)}</b><small>${esc(q.email)}</small></span></div><a class="datos" href="${EMISOR}/cuenta?volver=${encodeURIComponent(aqui2())}">Mis datos</a><button type="button" class="salir" data-ct="salir">Salir</button>`;
+    menuP.innerHTML = `<div class="yo">${fotoDe(q)}<span><b>${esc(q.name || q.email)}</b>${q.email ? `<small>${esc(q.email)}</small>` : ''}</span></div><a class="datos" href="${EMISOR}/cuenta?volver=${encodeURIComponent(aqui2())}">Mis datos</a><button type="button" class="salir" data-ct="salir">Salir</button>`;
     menuP.querySelector('[data-ct="salir"]').addEventListener('click', () => LoginCT.salir());
     const r = ancla.getBoundingClientRect(), w = Math.min(280, innerWidth - 16); menuP.style.width = w + 'px';
     const izq = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.right - w)));
@@ -88,7 +90,12 @@
   window.LoginCT = {
     entrar(elegir) { location.href = EMISOR + '/?volver=' + encodeURIComponent(aqui()) + (elegir ? '&elegir=1' : ''); },
     pase() { const p = lee(); return p && cuerpo(p) ? p : ''; },
-    quien() { const c = cuerpo(lee()); return c ? { sub: c.sub, email: c.email, name: c.name, picture: c.picture, exp: c.exp } : null; },
+    quien() {
+      const c = cuerpo(lee()); let y = null; try { y = (window.LoginCTYo && window.LoginCTYo()) || null; } catch {}
+      if (y && !y.sub) y = null;
+      if (c) return { sub: c.sub, email: c.email, name: c.name, picture: (y && y.sub === c.sub && y.picture) || c.picture, exp: c.exp };
+      return y ? { sub: y.sub, email: y.email || '', name: y.name || '', picture: y.picture || '', exp: 0 } : null;
+    },
     salir() { try { localStorage.removeItem(LLAVE); } catch {} location.href = EMISOR + '/salir?volver=' + encodeURIComponent(aqui()); },
     montar, al(fn) { oyentes.push(fn); if (recien) fn(LoginCT.quien()); }, menu: abrirMenu,
     recien: () => recien,

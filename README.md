@@ -62,7 +62,13 @@ Por qué existe este servicio, qué camino dejamos atrás y las reglas para no t
 
 A dónde se puede volver: solo `*.capitaltorreon.com`, `*.superleads.mx`, `*.ricardolopezreyero.com`, `veme.la` (Video Room) y `localhost` (pruebas).
 
-**Refrescar en silencio (`?volver=…&callado=1`).** Para traer la foto y el nombre al día sin molestar: con sesión de la casa regresa con el pase como siempre; sin sesión regresa a `volver` tal cual, sin pantalla de entrar. veme.la lo usa una vez al día al abrir el monedero.
+**Refrescar en silencio (`?volver=…&callado=1`).** Para traer la foto y el nombre al día sin molestar: con sesión de la casa regresa con el pase como siempre; sin sesión regresa a `volver` tal cual, sin pantalla de entrar. veme.la lo usa al abrir el monedero solo si el navegador ya no tiene pase.
+
+**Cuánto dura la sesión.** La de la casa (cookie `ct_sesion`), 400 días desde la última visita, el máximo de los navegadores; se renueva sola. El pase que recibe cada servicio, 30 días (`DIAS`).
+
+**La foto al día desde un servidor.** `POST /api/verificar` responde con la última foto que la casa conoce, no con la del día en que se firmó el pase. En la página, `window.LoginCTYo` deja que un servicio con sesión propia diga de quién es, y la esquina enseña su foto aunque ya no haya pase.
+
+**Desde Instagram, TikTok, Facebook…** Google no deja entrar en el navegador de esas apps: la página de Login lo dice y da la salida (abrir en el navegador en Android, copiar la liga en iPhone).
 
 ## Secretos y variables
 

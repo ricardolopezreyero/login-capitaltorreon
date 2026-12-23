@@ -14,6 +14,9 @@ const limpio = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>"'`\\]/g, "").
 // La sesión de la casa: una cookie HttpOnly en login.capitaltorreon.com con un pase propio (aud "login"). Con ella, quien ya
 // entró una vez pasa directo a cualquier servicio sin volver a tocar Google; se borra en /salir.
 const COOKIE = "ct_sesion";
+// La sesión de la casa dura lo más que un navegador permite (400 días) y se renueva sola en cada paso por aquí: quien usa los
+// servicios de vez en cuando nunca vuelve a teclear nada. El pase que se lleva cada servicio sigue siendo corto (DIAS).
+const DIAS_CASA = 400;
 const galleta = (v, dias) => `${COOKIE}=${v}; Path=/; Max-Age=${dias * 86400}; Secure; HttpOnly; SameSite=Lax`;
 const leerGalleta = (request) => (request.headers.get("cookie") || "").split(/;\s*/).map((c) => c.split("=")).find((c) => c[0] === COOKIE)?.[1] || "";
 
@@ -55,7 +58,7 @@ async function conFoto(g, env) { return { ...g, picture: g.foto || (await env.ME
 
 async function paseDe(g0, aud, env) {
   const g = await conFoto(g0, env);
-  const ahora = Math.floor(Date.now() / 1000), dias = Math.max(1, Math.min(365, Number(env.DIAS) || 30));
+  const ahora = Math.floor(Date.now() / 1000), dias = aud === "login" ? DIAS_CASA : Math.max(1, Math.min(365, Number(env.DIAS) || 30));
   return { pase: await firmar({ iss: env.EMISOR, aud, sub: g.sub, email: g.email, name: g.name ?? g.nombre, picture: g.picture, iat: ahora, exp: ahora + dias * 86400 }, env), exp: ahora + dias * 86400, dias };
 }
 const jwksDe = (env, request) => async () => JSON.parse(await (await env.ASSETS.fetch(new Request(new URL("/jwks.json", request.url)))).text());
@@ -69,7 +72,7 @@ export default {
     // La página de entrar con ?volver=: si ya hay sesión de la casa (y no se pidió elegir cuenta), pasa directo sin pulsar nada.
     if (u.pathname === "/" && request.method === "GET" && u.searchParams.get("volver") && !u.searchParams.has("elegir")) {
       const volver = volverOk(u.searchParams.get("volver")), g = await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request));
-      if (volver && g && g.aud === "login") { const { pase, dias } = await paseDe(g, volver.hostname, env); return new Response(null, { status: 302, headers: { location: volver.href + "#sesion=" + pase, "set-cookie": galleta((await paseDe(g, "login", env)).pase, dias), "cache-control": "no-store" } }); }
+      if (volver && g && g.aud === "login") { const { pase } = await paseDe(g, volver.hostname, env); return new Response(null, { status: 302, headers: { location: volver.href + "#sesion=" + pase, "set-cookie": galleta((await paseDe(g, "login", env)).pase, DIAS_CASA), "cache-control": "no-store" } }); }
       // ?callado=1: el servicio solo quiere refrescar (foto, nombre) sin molestar. Sin sesión de la casa, regresa tal cual, sin pantalla de entrar.
       if (volver && u.searchParams.get("callado") === "1") return new Response(null, { status: 302, headers: { location: volver.href, "cache-control": "no-store" } });
     }
@@ -81,8 +84,8 @@ export default {
       const g = para ? await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request)) : null;
       const cab = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors https://capitaltorreon.com https://*.capitaltorreon.com https://superleads.mx https://*.superleads.mx https://ricardolopezreyero.com https://*.ricardolopezreyero.com https://veme.la https://*.veme.la http://localhost:* http://127.0.0.1:*" }; // el comodín *.dominio no cubre el dominio raíz: va aparte
       if (!para || !g || g.aud !== "login") return new Response(`<!doctype html><script>parent.postMessage({ ct: "nadie" }, ${JSON.stringify(para ? para.origin : "*")});</script>`, { headers: cab });
-      const { pase, dias } = await paseDe(g, para.hostname, env);
-      return new Response(`<!doctype html><script>parent.postMessage({ ct: "pase", pase: ${JSON.stringify(pase)} }, ${JSON.stringify(para.origin)});</script>`, { headers: { ...cab, "set-cookie": galleta((await paseDe(g, "login", env)).pase, dias) } });
+      const { pase } = await paseDe(g, para.hostname, env);
+      return new Response(`<!doctype html><script>parent.postMessage({ ct: "pase", pase: ${JSON.stringify(pase)} }, ${JSON.stringify(para.origin)});</script>`, { headers: { ...cab, "set-cookie": galleta((await paseDe(g, "login", env)).pase, DIAS_CASA) } });
     }
     // Salir de la casa: se borra la cookie y se vuelve al servicio (que borra la suya).
     if (u.pathname === "/salir") {
@@ -92,7 +95,7 @@ export default {
     // ¿Quién soy? (para la página de entrar, que lo enseña y ofrece «seguir como…»)
     if (u.pathname === "/api/quien" && request.method === "GET") {
       const g = await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request));
-      return json(g && g.aud === "login" ? { email: g.email, name: g.name, picture: g.picture } : {}, 200);
+      return json(g && g.aud === "login" ? { email: g.email, name: g.name, picture: (await conFoto(g, env)).picture } : {}, 200);
     }
 
     // La copia de la casa de una foto (cuentas a las que Google no se la pone en la entrada). La liga no se adivina y no dice de quién es.
@@ -116,16 +119,17 @@ export default {
       const volver = volverOk(d.volver); if (!volver) return json({ error: "volver" }, 400, cors);
       const g = await verificarGoogle(d.credential, env); if (!g) return json({ error: "google" }, 401, cors);
       await guardarFoto(g, env);
-      const { pase, exp, dias } = await paseDe(g, volver.hostname, env), casa = await paseDe(g, "login", env);
-      return json({ pase, volver: volver.href + "#sesion=" + pase, exp }, 200, { ...cors, "set-cookie": galleta(casa.pase, dias) });
+      const { pase, exp } = await paseDe(g, volver.hostname, env), casa = await paseDe(g, "login", env);
+      return json({ pase, volver: volver.href + "#sesion=" + pase, exp }, 200, { ...cors, "set-cookie": galleta(casa.pase, DIAS_CASA) });
     }
 
-    // Verificar un pase desde un servidor (quien no quiera verificar con la llave pública).
+    // Verificar un pase desde un servidor (quien no quiera verificar con la llave pública). La foto que sale es la última que la
+    // casa conoce, no la del día en que se firmó el pase: un servicio puede refrescarla aquí sin mover a la persona de su página.
     if (u.pathname === "/api/verificar" && request.method === "POST") {
       let d; try { d = await request.json(); } catch { return json({ error: "datos" }, 400, cors); }
       const r = await verificarPase(String(d.pase || ""), env.EMISOR, jwksDe(env, request));
       if (r && r.aud === "login") return json({ error: "pase" }, 401, cors);      // el pase de la casa no sirve fuera de aquí
-      return r ? json({ ok: 1, ...r }, 200, cors) : json({ error: "pase" }, 401, cors);
+      return r ? json({ ok: 1, ...r, picture: (await conFoto(r, env)).picture }, 200, cors) : json({ error: "pase" }, 401, cors);
     }
 
     // El menú personal: qué servicio usó más recientemente cada persona y cuáles quitó. Se identifica con su pase (cualquier
@@ -182,7 +186,7 @@ export default {
         if (d.casa && typeof d.casa === "object") { const todo = (await env.MENU.get("prefs:" + g.sub, "json")) || {}, casa = todo["*"] || {}; for (const [k, v] of Object.entries(d.casa).slice(0, 30)) { if (!/^[\w.:-]{1,64}$/.test(k)) continue; if (v === null || v === "") delete casa[k]; else if (typeof v === "string" && v.length < 200) casa[k] = { v, t: Date.now() }; } todo["*"] = casa; await env.MENU.put("prefs:" + g.sub, JSON.stringify(todo)); }
       }
       const [prefs, uso, menu] = await Promise.all([env.MENU.get("prefs:" + g.sub, "json"), env.MENU.get("uso:" + g.sub, "json"), env.MENU.get("menu:" + g.sub, "json")]);
-      return json({ quien: { sub: g.sub, email: g.email, name: g.name, picture: g.picture }, casa: Object.fromEntries(Object.entries((prefs && prefs["*"]) || {}).filter(([k]) => !k.startsWith("sug."))), prefs: prefs || {}, uso: uso || {}, menu: menu || { orden: [], ocultos: [] } });
+      return json({ quien: { sub: g.sub, email: g.email, name: g.name, picture: (await conFoto(g, env)).picture }, casa: Object.fromEntries(Object.entries((prefs && prefs["*"]) || {}).filter(([k]) => !k.startsWith("sug."))), prefs: prefs || {}, uso: uso || {}, menu: menu || { orden: [], ocultos: [] } });
     }
     if (u.pathname.startsWith("/api/")) return json({ error: "no" }, 404, cors);
     const r = await env.ASSETS.fetch(request);

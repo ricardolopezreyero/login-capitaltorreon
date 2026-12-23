@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Login · CapitalTorreon</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23fff' font-family='system-ui' font-weight='800'%3ECT%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://accounts.google.com">
 <style>
 /* RLR · Ricardo López Reyero */
 :root{--bg:#0f0f10;--caja:#17181a;--borde:#2a2c30;--tx:#f4f4f5;--su:#9a9ca3;--ac:#ffffff}
@@ -19,6 +20,9 @@ h1{margin:0 0 4px;font-size:1.35em;letter-spacing:-.01em}
 p{margin:0 0 18px;color:var(--su)}
 p b{color:var(--tx)}
 #g{min-height:44px;display:flex;justify-content:center;align-items:center;color-scheme:light}
+#red{text-align:left;background:#ffffff0d;border:1px solid var(--borde);border-radius:14px;padding:14px 16px;margin:0 0 18px}
+#red b{color:var(--tx)}#red p{margin:0 0 12px;font-size:.94em}
+#red a,#red button{display:block;width:100%;font:inherit;font-weight:700;text-align:center;text-decoration:none;padding:12px;border-radius:99px;border:0;background:var(--tx);color:var(--bg);cursor:pointer}
 .nota{font-size:.8em;margin-top:18px}
 .nota a{color:var(--su)}
 #estado{min-height:1.4em;margin-top:10px;font-size:.92em}
@@ -35,6 +39,7 @@ body.propia .caja{box-shadow:0 10px 40px #0000000f}
   <h1 id="titulo">Login</h1>
   <p class="lema" id="lema" hidden></p>
   <p id="para">Entra con tu cuenta de Google. No hay registro.</p>
+  <div id="red" hidden></div>
   <div id="g"></div>
   <div id="estado"></div>
   <p class="nota">Solo guardamos tu correo, tu nombre y tu foto de Google. Nada más.</p>
@@ -64,6 +69,21 @@ function marcaPropia(s) {
   if (m.lema) { const l = document.getElementById('lema'); l.textContent = m.lema; l.hidden = false; }
   document.getElementById('para').textContent = 'Con tu cuenta de Google. No hay registro.';
 }
+// Dentro de Instagram, TikTok, Facebook… Google no deja entrar: se dice antes de que falle y se da la salida. En Android un
+// toque abre esta misma página en el navegador; en iPhone se copia la liga (esas apps no dejan abrir Safari desde aquí).
+(() => {
+  const ua = navigator.userAgent || '', app = (/Instagram/i.test(ua) && 'Instagram') || (/TikTok|musical_ly|Bytedance/i.test(ua) && 'TikTok') || (/FBAN|FBAV/i.test(ua) && 'Facebook') || (/LinkedInApp/i.test(ua) && 'LinkedIn') || (/Snapchat/i.test(ua) && 'Snapchat') || (/Twitter/i.test(ua) && 'X') || (/; wv\)/.test(ua) && 'otra app') || '';
+  if (!app) return;
+  const caja = document.getElementById('red'), android = /Android/i.test(ua); caja.hidden = false;
+  if (android) {
+    caja.innerHTML = '<p>Estás dentro de <b>' + app + '</b> y Google no deja entrar desde aquí.</p><a>Abrir en mi navegador</a>';
+    caja.querySelector('a').href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;end';
+  } else {
+    caja.innerHTML = '<p>Estás dentro de <b>' + app + '</b> y Google no deja entrar desde aquí. Toca <b>⋯</b> y elige <b>Abrir en el navegador</b>, o copia la liga y pégala en Safari.</p><button type="button">Copiar la liga</button>';
+    const b = caja.querySelector('button');
+    b.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(location.href); ok = true; } catch { const t = document.createElement('textarea'); t.value = location.href; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove(); } b.textContent = ok ? 'Copiada. Pégala en Safari' : 'No se pudo copiar: usa ⋯'; };
+  }
+})();
 async function alEntrar(r) {
   estado.textContent = 'Entrando…';
   try {
@@ -73,13 +93,16 @@ async function alEntrar(r) {
     estado.textContent = 'Listo, volviendo…'; location.replace(d.volver);
   } catch (e) { estado.textContent = e === 'volver' ? 'Esa liga de regreso no es de la casa.' : 'Google no aceptó la entrada. Inténtalo otra vez.'; }
 }
+// Google se empieza a bajar desde ya, en paralelo con lo demás: el botón sale antes.
+const gsi = new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+gsi.catch(() => {});
 (async () => {
   const { id } = await (await fetch('/api/cliente')).json();
   if (!volver) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { document.getElementById('para').innerHTML = 'Estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. Ya tienes sesión.'; document.getElementById('g').innerHTML = '<a href="https://capitaltorreon.com" style="color:#fff;font-weight:700">Ir a CapitalTorreon</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/salir" style="color:#9a9ca3">Salir de todos</a>'; return; } } catch {} }
   // Si ya entró en otro servicio, se le ofrece seguir con esa cuenta sin pasar por Google otra vez.
   if (volver && new URLSearchParams(location.search).has('elegir')) { try { const q = await (await fetch('/api/quien')).json(); if (q.email) { const d = document.createElement('p'); d.innerHTML = 'Ya estás dentro como <b>' + q.email.replace(/[<>&]/g, '') + '</b>. <a href="/?volver=' + encodeURIComponent(volver) + '">Seguir con esa cuenta</a> o elige otra abajo.'; document.getElementById('g').before(d); } } catch {} }
   await servicioP;
-  await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  await gsi;
   google.accounts.id.initialize({ client_id: id, callback: alEntrar, auto_select: true, cancel_on_tap_outside: true, context: 'signin', ux_mode: 'popup', itp_support: true });
   google.accounts.id.renderButton(document.getElementById('g'), { type: 'standard', theme: claro ? 'outline' : 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', locale: 'es' });
   google.accounts.id.prompt();
