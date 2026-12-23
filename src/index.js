@@ -47,15 +47,16 @@ async function firmar(claims, env) {
   return h + "." + p + "." + b64u(sig);
 }
 
-// La foto al día: en cada entrada con Google se guarda la que trae («-» si la cuenta no tiene). Al renovar un pase se usa esa, no la
-// que venía en la sesión vieja: así, una foto nueva llega sola a los demás equipos y servicios.
-const guardarFoto = (g, env) => env.MENU.put("foto:" + g.sub, g.foto || "-").catch(() => {});
-async function conFoto(g, env) { const f = await env.MENU.get("foto:" + g.sub).catch(() => null); return f === null ? g : { ...g, picture: f === "-" ? "" : f }; }
+// La foto al día: la última que mandó Google se guarda por persona, y todo pase sale con ella (no con la de la sesión vieja): así,
+// una foto nueva llega sola a los demás equipos y servicios. Hay cuentas de empresa (Workspace) con foto pública a las que Google
+// no se la pone en la entrada: si no viene, no se borra la guardada. Si la liga ya no sirve, el widget enseña la inicial.
+const guardarFoto = async (g, env) => { if (g.foto) await env.MENU.put("foto:" + g.sub, g.foto).catch(() => {}); };
+async function conFoto(g, env) { return { ...g, picture: g.foto || (await env.MENU.get("foto:" + g.sub).catch(() => null)) || g.picture || "" }; }
 
 async function paseDe(g0, aud, env) {
-  const g = "foto" in g0 ? g0 : await conFoto(g0, env);      // «foto» solo la trae quien acaba de entrar con Google
+  const g = await conFoto(g0, env);
   const ahora = Math.floor(Date.now() / 1000), dias = Math.max(1, Math.min(365, Number(env.DIAS) || 30));
-  return { pase: await firmar({ iss: env.EMISOR, aud, sub: g.sub, email: g.email, name: g.name ?? g.nombre, picture: g.picture ?? g.foto, iat: ahora, exp: ahora + dias * 86400 }, env), exp: ahora + dias * 86400, dias };
+  return { pase: await firmar({ iss: env.EMISOR, aud, sub: g.sub, email: g.email, name: g.name ?? g.nombre, picture: g.picture, iat: ahora, exp: ahora + dias * 86400 }, env), exp: ahora + dias * 86400, dias };
 }
 const jwksDe = (env, request) => async () => JSON.parse(await (await env.ASSETS.fetch(new Request(new URL("/jwks.json", request.url)))).text());
 
@@ -92,6 +93,13 @@ export default {
     if (u.pathname === "/api/quien" && request.method === "GET") {
       const g = await verificarPase(leerGalleta(request), env.EMISOR, jwksDe(env, request));
       return json(g && g.aud === "login" ? { email: g.email, name: g.name, picture: g.picture } : {}, 200);
+    }
+
+    // La copia de la casa de una foto (cuentas a las que Google no se la pone en la entrada). La liga no se adivina y no dice de quién es.
+    const mf = u.pathname.match(/^\/foto\/([0-9a-f]{32})\.jpg$/);
+    if (mf && (request.method === "GET" || request.method === "HEAD")) {
+      const b = await env.MENU.get("fotoimg:" + mf[1], "arrayBuffer");
+      return b ? new Response(b, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", ...cors } }) : new Response("", { status: 404 });
     }
 
     if (u.pathname === "/api/cliente") return json({ id: env.GOOGLE_CLIENT_ID, emisor: env.EMISOR }, 200, cors);
@@ -170,7 +178,7 @@ export default {
       if (!g || g.aud !== "login") return json({ error: "sesion" }, 401);
       if (request.method === "POST") {
         let d; try { d = await request.json(); } catch { return json({ error: "datos" }, 400); }
-        if (d.borrar === "todo") { await Promise.all([env.MENU.delete("prefs:" + g.sub), env.MENU.delete("uso:" + g.sub), env.MENU.delete("menu:" + g.sub), env.MENU.delete("foto:" + g.sub)]); return json({ ok: 1, borrado: 1 }); }
+        if (d.borrar === "todo") { const mia = String((await env.MENU.get("foto:" + g.sub)) || "").match(/\/foto\/([0-9a-f]{32})\.jpg$/); if (mia) await env.MENU.delete("fotoimg:" + mia[1]); await Promise.all([env.MENU.delete("prefs:" + g.sub), env.MENU.delete("uso:" + g.sub), env.MENU.delete("menu:" + g.sub), env.MENU.delete("foto:" + g.sub)]); return json({ ok: 1, borrado: 1 }); }
         if (d.casa && typeof d.casa === "object") { const todo = (await env.MENU.get("prefs:" + g.sub, "json")) || {}, casa = todo["*"] || {}; for (const [k, v] of Object.entries(d.casa).slice(0, 30)) { if (!/^[\w.:-]{1,64}$/.test(k)) continue; if (v === null || v === "") delete casa[k]; else if (typeof v === "string" && v.length < 200) casa[k] = { v, t: Date.now() }; } todo["*"] = casa; await env.MENU.put("prefs:" + g.sub, JSON.stringify(todo)); }
       }
       const [prefs, uso, menu] = await Promise.all([env.MENU.get("prefs:" + g.sub, "json"), env.MENU.get("uso:" + g.sub, "json"), env.MENU.get("menu:" + g.sub, "json")]);
