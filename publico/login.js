@@ -162,10 +162,10 @@
   oyentes.push(() => sincronizar());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarTodos); else montarTodos();
   if (recien) setTimeout(() => oyentes.forEach((f) => f(LoginCT.quien())), 0);
-  // Reconocer en silencio: si aquí no hay sesión (o le quedan menos de 7 días), se le pregunta a la casa en un marco oculto.
+  // Reconocer en silencio: si aquí no hay sesión (o su pase ya tiene un día: así llegan su foto y su nombre al día), se le pregunta a la casa en un marco oculto.
   // Si la persona ya entró en cualquier otro servicio, aparece dentro sin pulsar nada; si no, no pasa nada visible.
   const q0 = cuerpo(lee());
-  if (!/salio=1/.test(location.hash) && (!q0 || q0.exp - Date.now() / 1000 < 7 * 86400) && !sessionStorage.getItem('ct_pregunte')) {
+  if (!/salio=1/.test(location.hash) && (!q0 || q0.exp - Date.now() / 1000 < 7 * 86400 || Date.now() / 1000 - (q0.iat || 0) > 86400) && !sessionStorage.getItem('ct_pregunte')) {
     try { sessionStorage.setItem('ct_pregunte', '1'); } catch {}
     const f = document.createElement('iframe'); f.src = EMISOR + '/renovar?para=' + encodeURIComponent(location.host); f.style.cssText = 'position:absolute;width:0;height:0;border:0;opacity:0;pointer-events:none'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     const fin = () => { try { f.remove(); } catch {} };

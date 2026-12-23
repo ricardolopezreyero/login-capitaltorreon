@@ -47,7 +47,13 @@ async function firmar(claims, env) {
   return h + "." + p + "." + b64u(sig);
 }
 
-async function paseDe(g, aud, env) {
+// La foto al día: en cada entrada con Google se guarda la que trae («-» si la cuenta no tiene). Al renovar un pase se usa esa, no la
+// que venía en la sesión vieja: así, una foto nueva llega sola a los demás equipos y servicios.
+const guardarFoto = (g, env) => env.MENU.put("foto:" + g.sub, g.foto || "-").catch(() => {});
+async function conFoto(g, env) { const f = await env.MENU.get("foto:" + g.sub).catch(() => null); return f === null ? g : { ...g, picture: f === "-" ? "" : f }; }
+
+async function paseDe(g0, aud, env) {
+  const g = "foto" in g0 ? g0 : await conFoto(g0, env);      // «foto» solo la trae quien acaba de entrar con Google
   const ahora = Math.floor(Date.now() / 1000), dias = Math.max(1, Math.min(365, Number(env.DIAS) || 30));
   return { pase: await firmar({ iss: env.EMISOR, aud, sub: g.sub, email: g.email, name: g.name ?? g.nombre, picture: g.picture ?? g.foto, iat: ahora, exp: ahora + dias * 86400 }, env), exp: ahora + dias * 86400, dias };
 }
@@ -101,6 +107,7 @@ export default {
       let d; try { d = await request.json(); } catch { return json({ error: "datos" }, 400, cors); }
       const volver = volverOk(d.volver); if (!volver) return json({ error: "volver" }, 400, cors);
       const g = await verificarGoogle(d.credential, env); if (!g) return json({ error: "google" }, 401, cors);
+      await guardarFoto(g, env);
       const { pase, exp, dias } = await paseDe(g, volver.hostname, env), casa = await paseDe(g, "login", env);
       return json({ pase, volver: volver.href + "#sesion=" + pase, exp }, 200, { ...cors, "set-cookie": galleta(casa.pase, dias) });
     }
@@ -163,7 +170,7 @@ export default {
       if (!g || g.aud !== "login") return json({ error: "sesion" }, 401);
       if (request.method === "POST") {
         let d; try { d = await request.json(); } catch { return json({ error: "datos" }, 400); }
-        if (d.borrar === "todo") { await Promise.all([env.MENU.delete("prefs:" + g.sub), env.MENU.delete("uso:" + g.sub), env.MENU.delete("menu:" + g.sub)]); return json({ ok: 1, borrado: 1 }); }
+        if (d.borrar === "todo") { await Promise.all([env.MENU.delete("prefs:" + g.sub), env.MENU.delete("uso:" + g.sub), env.MENU.delete("menu:" + g.sub), env.MENU.delete("foto:" + g.sub)]); return json({ ok: 1, borrado: 1 }); }
         if (d.casa && typeof d.casa === "object") { const todo = (await env.MENU.get("prefs:" + g.sub, "json")) || {}, casa = todo["*"] || {}; for (const [k, v] of Object.entries(d.casa).slice(0, 30)) { if (!/^[\w.:-]{1,64}$/.test(k)) continue; if (v === null || v === "") delete casa[k]; else if (typeof v === "string" && v.length < 200) casa[k] = { v, t: Date.now() }; } todo["*"] = casa; await env.MENU.put("prefs:" + g.sub, JSON.stringify(todo)); }
       }
       const [prefs, uso, menu] = await Promise.all([env.MENU.get("prefs:" + g.sub, "json"), env.MENU.get("uso:" + g.sub, "json"), env.MENU.get("menu:" + g.sub, "json")]);

@@ -25,7 +25,7 @@ El `div` se llena solo y es discreto: sin sesión, un botón enmarcado que dice 
 
 `data-texto="Entrar a mi tablero"` en el div cambia el texto del botón ancho. Desde JavaScript: `LoginCT.montar(el)` o `LoginCT.montar(el, 'ancho')`.
 
-- Quien ya entró en cualquier otro servicio de la casa **aparece dentro sin pulsar nada**: `login.js` le pregunta a la casa en un marco invisible (`/renovar`) y, si hay sesión, monta la ficha al instante. La sesión se renueva sola cuando le quedan menos de 7 días.
+- Quien ya entró en cualquier otro servicio de la casa **aparece dentro sin pulsar nada**: `login.js` le pregunta a la casa en un marco invisible (`/renovar`) y, si hay sesión, monta la ficha al instante. La sesión se renueva sola una vez al día (al abrir), y con ella llegan la foto y el nombre al día: basta entrar con Google en un equipo para que la foto nueva aparezca en los demás. Si la cuenta de Google no tiene foto, sale la inicial.
 - `LoginCT.quien()` → `{ sub, email, name, picture, exp }` si hay sesión vigente, o `null`.
 - `LoginCT.pase()` → el pase firmado, para mandarlo al servidor del servicio.
 - `LoginCT.entrar()` / `LoginCT.entrar(true)` (elegir otra cuenta) / `LoginCT.salir()` (sale aquí y de la casa).
